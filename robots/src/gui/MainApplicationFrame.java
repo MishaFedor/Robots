@@ -18,39 +18,51 @@ import javax.swing.UIManager; // управление внешним видом
 import javax.swing.UnsupportedLookAndFeelException; // исключение при попытке установить неподдерживаемый внешний вид
 
 import log.Logger;
+import config.ConfigKeeper;
 
 public class MainApplicationFrame extends JFrame // Наследуемся от JFrame (главное окно ОС)
 {
     private final JDesktopPane desktopPane = new JDesktopPane();
-    
-    public MainApplicationFrame() {
-        // Make the big window be indented 50 pixels from each edge of the screen
-        int inset = 50;        
+    private final StateManager stateManager;
+    private static final String CONFIG_FILE_NAME = ".app_config.properties";
+
+    public MainApplicationFrame()
+        {
+        String userHome = System.getProperty("user.home");
+        String configPath = userHome + "/" + CONFIG_FILE_NAME;
+        ConfigKeeper configKeeper = ConfigKeeper.load(configPath);
+        stateManager = new StateManager(configKeeper);
+
+        int inset = 50;
         Dimension screenSize = Toolkit.getDefaultToolkit().getScreenSize();
         setBounds(inset, inset,
-            screenSize.width  - inset*2,
-            screenSize.height - inset*2);
+                screenSize.width - inset * 2,
+                screenSize.height - inset * 2);
 
         setContentPane(desktopPane);
-        
-        
+
         LogWindow logWindow = createLogWindow();
         addWindow(logWindow);
 
         GameWindow gameWindow = new GameWindow();
-        gameWindow.setSize(400,  400);
+        gameWindow.setSize(400, 400);
         addWindow(gameWindow);
 
         setJMenuBar(generateMenuBar());
+
+        stateManager.loadAllWindowsState(this);
+
         setDefaultCloseOperation(DO_NOTHING_ON_CLOSE);
-        addWindowListener(new WindowAdapter() {
+        addWindowListener(new WindowAdapter()
+        {
             @Override
-            public void windowClosing(WindowEvent e) {
+            public void windowClosing(WindowEvent e)
+            {
                 confirmExit();
             }
         });
     }
-    
+
     protected LogWindow createLogWindow()
     {
         LogWindow logWindow = new LogWindow(Logger.getDefaultLogSource());
@@ -61,11 +73,16 @@ public class MainApplicationFrame extends JFrame // Наследуемся от 
         Logger.debug("Протокол работает");
         return logWindow;
     }
-    
+
     protected void addWindow(JInternalFrame frame)
     {
         desktopPane.add(frame);
         frame.setVisible(true);
+    }
+
+    public JInternalFrame[] getAllFrames()
+    {
+        return desktopPane.getAllFrames();
     }
 
     private JMenuBar generateMenuBar()
@@ -149,9 +166,14 @@ public class MainApplicationFrame extends JFrame // Наследуемся от 
                 JOptionPane.QUESTION_MESSAGE
         );
 
-        if (result == JOptionPane.YES_OPTION) {
+        if (result == JOptionPane.YES_OPTION)
+        {
             Logger.debug("Приложение закрывается");
-            for (JInternalFrame frame : desktopPane.getAllFrames()) {
+
+            stateManager.saveAllWindowsState(this);
+
+            for (JInternalFrame frame : desktopPane.getAllFrames())
+            {
                 frame.dispose();
             }
             dispose();
@@ -166,7 +188,7 @@ public class MainApplicationFrame extends JFrame // Наследуемся от 
             SwingUtilities.updateComponentTreeUI(this);
         }
         catch (ClassNotFoundException | InstantiationException
-            | IllegalAccessException | UnsupportedLookAndFeelException e)
+               | IllegalAccessException | UnsupportedLookAndFeelException e)
         {
             // just ignore
         }
