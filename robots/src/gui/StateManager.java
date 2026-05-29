@@ -86,9 +86,8 @@ public class StateManager
     private String getWindowId(JInternalFrame window)
     {
         Object customId = window.getClientProperty("windowId");
-        if (customId instanceof String)
+        if (customId instanceof String customIdStr)
         {
-            String customIdStr = (String) customId;
             if (!customIdStr.isEmpty())
             {
                 return customIdStr;
